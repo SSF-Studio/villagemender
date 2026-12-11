@@ -1,0 +1,22 @@
+plugins {
+	id 'java-library'
+	id 'net.neoforged.moddev' version "${moddev_version}"
+}
+
+neoForge {
+	version = project.neoforge_version
+	runs {
+		server {
+			server()
+			programArgument '--nogui'
+		}
+		client {
+			client()
+		}
+	}
+	mods {
+		villagemender {
+			sourceSet(sourceSets.main)
+		}
+	}
+}

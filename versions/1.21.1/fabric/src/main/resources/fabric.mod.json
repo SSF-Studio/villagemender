@@ -1,0 +1,27 @@
+{
+	"schemaVersion": 1,
+	"id": "villagemender",
+	"version": "${version}",
+	"name": "Village Mender",
+	"description": "Repairs broken village generation: doors you cannot reach and paths cut by the terrain.",
+	"authors": [
+		"Santiago Santofimio"
+	],
+	"contact": {
+		"sources": "https://github.com/santiagosantofimio/villagemender",
+		"issues": "https://github.com/santiagosantofimio/villagemender/issues"
+	},
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"dev.santiagosantofimio.villagemender.VillageMenderMod"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "${minecraft_version}",
+		"java": ">=${java_version}",
+		"fabric-api": "*"
+	}
+}

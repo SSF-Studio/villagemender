@@ -1,0 +1,134 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+base {
+	archivesName = "${project.name}-fabric-${project.minecraft_version}"
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+sourceSets {
+	audit {
+		compileClasspath += main.compileClasspath + main.output
+		runtimeClasspath += main.runtimeClasspath + main.output
+	}
+}
+
+loom {
+	mods {
+		villagemender {
+			sourceSet sourceSets.main
+		}
+		villagemender_audit {
+			sourceSet sourceSets.audit
+		}
+	}
+	runs {
+		audit {
+			server()
+			source sourceSets.audit
+			runDir "run/audit"
+			vmArg "-Djava.awt.headless=true"
+			vmArg "-Xmx4G"
+			property "villagemender.audit.output", file(providers.gradleProperty("baseline").isPresent() ? "audit-results/before" : "audit-results/after").absolutePath
+			property "villagemender.audit.villages", providers.gradleProperty("villages").getOrElse("20")
+		}
+	}
+}
+
+def auditSeed = providers.gradleProperty("seed").getOrElse("20261210")
+def auditDirectory = file("run/audit")
+
+tasks.register("prepareAudit") {
+	def seed = auditSeed
+	def directory = auditDirectory
+	def baseline = providers.gradleProperty("baseline").isPresent()
+	doLast {
+		new File(directory, "world").deleteDir()
+		new File(directory, "maps").deleteDir()
+		directory.mkdirs()
+		if (baseline) {
+			def pack = new File(directory, "world/datapacks/baseline")
+			def features = new File(pack, "data/villagemender/worldgen/feature")
+			features.mkdirs()
+			new File(pack, "pack.mcmeta").text = '{"pack":{"description":"baseline","min_format":[121,0],"max_format":[121,0]}}'
+			new File(features, "village_repair.json").text = '{"type":"minecraft:no_op"}'
+		}
+		new File(directory, "server.properties").text = [
+			"level-seed=${seed}",
+			"server-ip=127.0.0.1",
+			"server-port=25599",
+			"online-mode=false",
+			"max-tick-time=180000",
+			"pause-when-empty-seconds=-1"
+		].join("\n") + "\n"
+	}
+}
+
+tasks.matching { it.name == "runAudit" }.configureEach {
+	dependsOn "prepareAudit"
+}
+
+tasks.register("checkWalkRules", JavaExec) {
+	classpath = sourceSets.audit.runtimeClasspath
+	mainClass = "dev.santiagosantofimio.villagemender.audit.WalkRulesCheck"
+	workingDir = temporaryDir
+}
+
+tasks.register("checkRepairs", JavaExec) {
+	classpath = sourceSets.audit.runtimeClasspath
+	mainClass = "dev.santiagosantofimio.villagemender.audit.RepairsCheck"
+	workingDir = temporaryDir
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+def javaVersion = project.java_version as int
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = javaVersion
+}
+
+java {
+	sourceCompatibility = JavaVersion.toVersion(javaVersion)
+	targetCompatibility = JavaVersion.toVersion(javaVersion)
+}
+
+jar {
+	def projectName = project.name
+	inputs.property "projectName", projectName
+
+	from("LICENSE") {
+		rename { "${it}_$projectName" }
+	}
+}
+
+def otherVersions = ["26.3", "26.1.2", "1.21.11", "1.21.1"]
+
+def versionBuilds = otherVersions.collect { minecraft ->
+	tasks.register("build${minecraft.replace('.', '_')}", Exec) {
+		commandLine(["./gradlew", "-p", "versions/${minecraft}", "build"] + (gradle.startParameter.offline ? ["--offline"] : []))
+	}
+}
+
+tasks.register("dist", Sync) {
+	dependsOn "build", versionBuilds
+	from("build/libs")
+	otherVersions.each { minecraft ->
+		from(fileTree("versions/${minecraft}") { include "*/build/libs/*.jar" }.files)
+	}
+	exclude "*-sources.jar"
+	into "dist"
+}

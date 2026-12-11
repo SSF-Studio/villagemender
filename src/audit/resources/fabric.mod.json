@@ -1,0 +1,16 @@
+{
+	"schemaVersion": 1,
+	"id": "villagemender_audit",
+	"version": "1.0.0",
+	"name": "Village Mender Audit",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"dev.santiagosantofimio.villagemender.audit.VillageAuditMod"
+		]
+	},
+	"depends": {
+		"minecraft": "~26.3",
+		"fabric-api": "*"
+	}
+}

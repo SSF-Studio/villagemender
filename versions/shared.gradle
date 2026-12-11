@@ -1,0 +1,86 @@
+def javaVersion = project.java_version as int
+def sharedJava = rootProject.file('../../src/main/java')
+def sharedResources = rootProject.file('../../src/main/resources')
+def versionJava = rootProject.file('src/main/java')
+def versionResources = rootProject.file('src/main/resources')
+def license = rootProject.file('../../LICENSE')
+
+subprojects {
+	version = rootProject.version
+	group = rootProject.group
+
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		mavenCentral()
+	}
+
+	plugins.withId('java') {
+		def replaced = [versionJava, file('src/main/java')]
+			.findAll { it.exists() }
+			.collectMany { root -> fileTree(root).files.collect { root.toPath().relativize(it.toPath()).toString() } }
+		if (project.name != 'fabric') {
+			replaced += 'dev/santiagosantofimio/villagemender/VillageMenderMod.java'
+		}
+
+		def sharedSources = tasks.register('sharedSources', Sync) {
+			from(sharedJava) {
+				replaced.each { exclude it }
+			}
+			into layout.buildDirectory.dir('shared/java')
+		}
+
+		def sharedData = tasks.register('sharedData', Sync) {
+			if (!new File(versionResources, 'data').exists()) {
+				from(sharedResources) {
+					include 'data/**'
+				}
+			}
+			into layout.buildDirectory.dir('shared/resources')
+		}
+
+		base {
+			archivesName = "villagemender-${project.name}-${project.minecraft_version}"
+		}
+
+		java {
+			toolchain.languageVersion = JavaLanguageVersion.of(javaVersion)
+		}
+
+		sourceSets {
+			main {
+				java.srcDir(sharedSources)
+				java.srcDir(versionJava)
+				resources.srcDir(sharedData)
+				resources.srcDir(versionResources)
+			}
+		}
+
+		tasks.withType(JavaCompile).configureEach {
+			options.encoding = 'UTF-8'
+			options.release = javaVersion
+		}
+
+		tasks.named('jar') {
+			from(license) {
+				rename { "${it}_villagemender" }
+			}
+		}
+
+		tasks.named('processResources') {
+			def properties = [
+				version: project.version,
+				minecraft_version: project.minecraft_version,
+				minecraft_range: project.minecraft_range,
+				neoforge_version: project.neoforge_version,
+				java_version: project.java_version
+			]
+			inputs.properties properties
+			filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) {
+				expand properties
+			}
+		}
+	}
+}

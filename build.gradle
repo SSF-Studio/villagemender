@@ -47,18 +47,10 @@ def auditDirectory = file("run/audit")
 tasks.register("prepareAudit") {
 	def seed = auditSeed
 	def directory = auditDirectory
-	def baseline = providers.gradleProperty("baseline").isPresent()
 	doLast {
 		new File(directory, "world").deleteDir()
 		new File(directory, "maps").deleteDir()
 		directory.mkdirs()
-		if (baseline) {
-			def pack = new File(directory, "world/datapacks/baseline")
-			def features = new File(pack, "data/villagemender/worldgen/feature")
-			features.mkdirs()
-			new File(pack, "pack.mcmeta").text = '{"pack":{"description":"baseline","min_format":[121,0],"max_format":[121,0]}}'
-			new File(features, "village_repair.json").text = '{"type":"minecraft:no_op"}'
-		}
 		new File(directory, "server.properties").text = [
 			"level-seed=${seed}",
 			"server-ip=127.0.0.1",
@@ -77,12 +69,6 @@ tasks.matching { it.name == "runAudit" }.configureEach {
 tasks.register("checkWalkRules", JavaExec) {
 	classpath = sourceSets.audit.runtimeClasspath
 	mainClass = "dev.santiagosantofimio.villagemender.audit.WalkRulesCheck"
-	workingDir = temporaryDir
-}
-
-tasks.register("checkRepairs", JavaExec) {
-	classpath = sourceSets.audit.runtimeClasspath
-	mainClass = "dev.santiagosantofimio.villagemender.audit.RepairsCheck"
 	workingDir = temporaryDir
 }
 

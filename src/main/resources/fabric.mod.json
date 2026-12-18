@@ -3,7 +3,7 @@
 	"id": "villagemender",
 	"version": "${version}",
 	"name": "Village Mender",
-	"description": "Repairs broken village generation: doors you cannot reach and paths cut by the terrain.",
+	"description": "Better village generation: walkable streets, reachable doors and houses on solid ground.",
 	"authors": [
 		"Santiago Santofimio"
 	],
@@ -12,16 +12,14 @@
 		"issues": "https://github.com/santiagosantofimio/villagemender/issues"
 	},
 	"license": "MIT",
+	"icon": "villagemender.png",
 	"environment": "*",
-	"entrypoints": {
-		"main": [
-			"dev.santiagosantofimio.villagemender.VillageMenderMod"
-		]
-	},
+	"mixins": [
+		"villagemender.mixins.json"
+	],
 	"depends": {
 		"fabricloader": ">=0.19.5",
 		"minecraft": "~26.3",
-		"java": ">=25",
-		"fabric-api": "*"
+		"java": ">=25"
 	}
 }

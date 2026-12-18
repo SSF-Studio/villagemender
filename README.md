@@ -1,21 +1,18 @@
 # Village Mender
 
-A Minecraft mod that repairs broken village generation: doors you cannot reach, streets cut by the terrain and houses left hanging over drops.
+A Minecraft mod that makes villages generate better. Streets stay walkable, doors can be reached and houses sit on solid ground, with no extra ladders, bridges or stairs bolted on.
 
 It works on the five village types (plains, desert, savanna, snowy and taiga) while new chunks are generated. Terrain that already exists is never changed.
 
-## What it repairs
+## What changes
 
-| Problem | Repair |
-|---|---|
-| A street drops two or more blocks | The lower side is filled into one-block steps, up to eight blocks |
-| A street dips between two higher banks | A bridge deck is laid across it |
-| A street still ends against a tall wall | A ladder, up to 48 blocks |
-| A door is left above the ground | Stairs, up to eight steps |
-| Leaves block a doorway | The leaves are trimmed, the tree stays |
-| A house floor hangs over empty space | A foundation down to the ground, up to 24 blocks |
+- The village is laid out on a gentler version of the land, so neighbouring streets and houses keep similar heights.
+- The terrain is shaped to fit, with sloped banks that take the surface of the biome. Rivers and seas are left as they are.
+- Streets and houses are not placed across cliffs.
+- Ravines and caves no longer open up under a village.
+- Trees do not grow right against houses.
 
-Materials follow the village type. The mod adds no blocks or items and runs on the server.
+The mod adds no blocks or items and runs on the server.
 
 ## Versions
 
@@ -26,7 +23,7 @@ Materials follow the village type. The mod adds no blocks or items and runs on t
 | 1.21.11 | yes | yes |
 | 1.21.1 | yes | yes |
 
-The Fabric jars need Fabric API.
+Fabric API is not required.
 
 ## Building
 
@@ -40,6 +37,12 @@ Any other version or loader:
 
 ```bash
 ./gradlew -p versions/1.21.1 build
+```
+
+All jars at once, into `dist/`:
+
+```bash
+./gradlew dist
 ```
 
 ## License

@@ -1,6 +1,5 @@
 package dev.santiagosantofimio.villagemender.audit;
 
-import dev.santiagosantofimio.villagemender.VillageTheme;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -18,7 +17,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LeavesBlock;
-import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -217,7 +215,6 @@ final class VillageSurvey {
 	private boolean isStreetSurface(BlockState state) {
 		return state.is(theme.road()) || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT_PATH)
 			|| state.is(Blocks.OAK_PLANKS) || state.is(Blocks.ACACIA_PLANKS) || state.is(Blocks.SPRUCE_PLANKS)
-			|| state.getBlock() instanceof SlabBlock && state.is(theme.deckSlab())
 			|| theme.pathBlocks().contains(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
 	}
 

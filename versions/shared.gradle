@@ -21,9 +21,6 @@ subprojects {
 		def replaced = [versionJava, file('src/main/java')]
 			.findAll { it.exists() }
 			.collectMany { root -> fileTree(root).files.collect { root.toPath().relativize(it.toPath()).toString() } }
-		if (project.name != 'fabric') {
-			replaced += 'dev/santiagosantofimio/villagemender/VillageMenderMod.java'
-		}
 
 		def sharedSources = tasks.register('sharedSources', Sync) {
 			from(sharedJava) {
@@ -33,10 +30,8 @@ subprojects {
 		}
 
 		def sharedData = tasks.register('sharedData', Sync) {
-			if (!new File(versionResources, 'data').exists()) {
-				from(sharedResources) {
-					include 'data/**'
-				}
+			from(sharedResources) {
+				include 'villagemender.mixins.json', 'villagemender.png'
 			}
 			into layout.buildDirectory.dir('shared/resources')
 		}

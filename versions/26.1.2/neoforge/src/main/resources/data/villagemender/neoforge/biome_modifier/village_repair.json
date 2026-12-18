@@ -1,6 +1,0 @@
-{
-	"type": "neoforge:add_features",
-	"biomes": "#minecraft:is_overworld",
-	"features": "villagemender:village_repair",
-	"step": "top_layer_modification"
-}

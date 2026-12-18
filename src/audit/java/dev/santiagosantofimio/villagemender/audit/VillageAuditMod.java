@@ -1,6 +1,5 @@
 package dev.santiagosantofimio.villagemender.audit;
 
-import dev.santiagosantofimio.villagemender.VillageTheme;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -167,6 +166,7 @@ public final class VillageAuditMod implements ModInitializer {
 			report.resolve("unreachable_entrances.csv"),
 			String.format(Locale.ROOT, "%s,%d,%d,%d,%d,%s,%s%n", type, tally.villages, entrance.position().getX(), entrance.position().getY(), entrance.position().getZ(), entrance.template(), entrance.treeInFront() ? "tree" : "terrain")));
 		VillageMap.write(village, Path.of("maps", type + "-" + tally.villages + ".png"));
+		VillageView.write(level, village.center(), Path.of("maps", type + "-" + tally.villages + "-view.png"));
 		writeSummary(report);
 		LOGGER.info("Village {}", row.strip());
 	}

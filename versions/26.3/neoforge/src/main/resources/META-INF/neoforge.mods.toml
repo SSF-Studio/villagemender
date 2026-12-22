@@ -1,7 +1,7 @@
 modLoader = "javafml"
 loaderVersion = "[1,)"
 license = "MIT"
-issueTrackerURL = "https://github.com/santiagosantofimio/villagemender/issues"
+issueTrackerURL = "https://github.com/SSF-Studio/villagemender/issues"
 
 [[mixins]]
 config = "villagemender.mixins.json"
@@ -11,7 +11,7 @@ modId = "villagemender"
 version = "${version}"
 displayName = "Village Mender"
 logoFile = "villagemender.png"
-authors = "Santiago Santofimio"
+authors = "SSF Studio"
 description = "Better village generation: walkable streets, reachable doors and houses on solid ground. Server-side only."
 
 [[dependencies.villagemender]]

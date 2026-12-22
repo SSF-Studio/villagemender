@@ -6,7 +6,10 @@
 		"BeardifierMixin",
 		"CarvingMixin",
 		"GroundKeeperMixin",
-		"JigsawPlacerMixin"
+		"JigsawPlacerMixin",
+		"JigsawStructureAccessor",
+		"StructureMixin",
+		"TreeFeatureMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

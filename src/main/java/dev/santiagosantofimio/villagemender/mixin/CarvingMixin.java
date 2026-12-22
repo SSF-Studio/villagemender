@@ -34,7 +34,7 @@ public abstract class CarvingMixin {
 		RandomState randomState,
 		NoiseSettings settings
 	) {
-		((GroundKeeper) noiseChunk).villagemender$keep(VillageGround.around(structures, chunk.getPos()));
+		((GroundKeeper) noiseChunk).villagemender$keep(VillageGround.forCarving(structures, chunk.getPos()));
 		return noiseChunk;
 	}
 

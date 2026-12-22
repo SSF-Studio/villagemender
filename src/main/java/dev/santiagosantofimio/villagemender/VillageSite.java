@@ -9,7 +9,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
-import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
+import net.minecraft.world.level.levelgen.structure.pools.FeaturePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 
 public final class VillageSite {
@@ -17,9 +17,7 @@ public final class VillageSite {
 	private static final int BLUR_REACH = 1;
 	private static final int FREE_RISE = 3;
 	private static final int BLOCKS_PER_EXTRA_RISE = 8;
-	private static final int MAX_EARTHWORK = 10;
 	private static final int SAMPLE_SPACING = 4;
-	private static final int TREE_CLEARANCE = 3;
 
 	private final ChunkGenerator generator;
 	private final LevelHeightAccessor heights;
@@ -40,8 +38,9 @@ public final class VillageSite {
 	}
 
 	public static VillageSite of(ChunkGenerator generator, LevelHeightAccessor heights, RandomState randomState, List<?> pieces) {
-		PoolElementStructurePiece center = (PoolElementStructurePiece) pieces.getFirst();
-		return VillagePieces.isVillage(center) ? new VillageSite(generator, heights, randomState, center) : null;
+		return Settings.get().gentleLayout() && Villages.isGenerating()
+			? new VillageSite(generator, heights, randomState, (PoolElementStructurePiece) pieces.getFirst())
+			: null;
 	}
 
 	public int ground(int x, int z) {
@@ -58,12 +57,12 @@ public final class VillageSite {
 		if (source.getBoundingBox().isInside(box.getCenter().getX(), source.getBoundingBox().minY(), box.getCenter().getZ())) {
 			return true;
 		}
-		if (!(element instanceof SinglePoolElement)) {
+		if (element instanceof FeaturePoolElement) {
 			return isClearOfHouses(pieces, box);
 		}
 		for (int x : samples(box.minX(), box.maxX())) {
 			for (int z : samples(box.minZ(), box.maxZ())) {
-				if (Math.abs(terrain(x, z) - ground(x, z)) > MAX_EARTHWORK) {
+				if (Math.abs(terrain(x, z) - ground(x, z)) > Settings.get().maxEarthwork()) {
 					return false;
 				}
 			}
@@ -98,10 +97,13 @@ public final class VillageSite {
 	}
 
 	private static boolean isClearOfHouses(List<?> pieces, BoundingBox tree) {
+		if (!Settings.get().keepTreesOffHouses()) {
+			return true;
+		}
 		return pieces.stream()
 			.map(PoolElementStructurePiece.class::cast)
-			.filter(piece -> VillagePieces.isHouse(piece.getElement()))
-			.noneMatch(piece -> piece.getBoundingBox().inflatedBy(TREE_CLEARANCE).intersects(tree));
+			.filter(piece -> VillagePieces.isHouse(piece, pieces.getFirst()))
+			.noneMatch(piece -> VillageTrees.crowds(piece.getBoundingBox(), tree.getCenter().getX(), tree.getCenter().getZ()));
 	}
 
 	private static int[] samples(int from, int to) {

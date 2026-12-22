@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- Streets no longer break into steps of two or three blocks next to houses and other streets
+- Trees no longer grow in front of doors, including trees that belong to the biome
+- Villages from other mods and data packs are improved too
+- New settings file, `config/villagemender.properties`
+
 ## 1.0.0
 
 First version.

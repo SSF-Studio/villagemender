@@ -41,6 +41,9 @@ final class VillageSurvey {
 		}
 	}
 
+	record Step(BlockPos position, double rise) {
+	}
+
 	record Result(
 		BlockPos center,
 		boolean zombie,
@@ -48,17 +51,30 @@ final class VillageSurvey {
 		Map<Column, Integer> streets,
 		int isolatedStreetColumns,
 		int obstructedStreetColumns,
-		int impassableStreetSteps,
+		List<Step> impassableSteps,
 		int unsupportedFloorColumns,
 		int mainComponent,
-		WalkGrid grid
+		WalkGrid grid,
+		List<Piece> pieces
 	) {
+		int impassableStreetSteps() {
+			return impassableSteps.size();
+		}
+
+		List<String> piecesAround(BlockPos center, int reach) {
+			BoundingBox around = new BoundingBox(center).inflatedBy(reach);
+			return pieces.stream()
+				.filter(piece -> piece.piece().getBoundingBox().intersects(around.minX(), around.minZ(), around.maxX(), around.maxZ()))
+				.map(piece -> piece.template() + " " + piece.piece().getBoundingBox() + " ground " + (piece.piece().getBoundingBox().minY() + piece.piece().getGroundLevelDelta()))
+				.toList();
+		}
+
 		long unreachableEntrances() {
 			return entrances.stream().filter(entrance -> !entrance.reachable()).count();
 		}
 	}
 
-	private record Piece(PoolElementStructurePiece piece, SinglePoolElement element, String template) {
+	record Piece(PoolElementStructurePiece piece, SinglePoolElement element, String template) {
 	}
 
 	private record StreetSource(boolean followsTerrain, int expectedFloor) {
@@ -100,7 +116,8 @@ final class VillageSurvey {
 			impassableSteps(ground),
 			unsupportedFloorColumns(),
 			main,
-			grid
+			grid,
+			pieces
 		);
 	}
 
@@ -224,8 +241,8 @@ final class VillageSurvey {
 			.anyMatch(column -> level.getBlockState(new BlockPos(column.x(), (int) Math.ceil(height), column.z())).is(Blocks.LADDER));
 	}
 
-	private int impassableSteps(Map<Column, Double> ground) {
-		int steps = 0;
+	private List<Step> impassableSteps(Map<Column, Double> ground) {
+		List<Step> steps = new ArrayList<>();
 		for (Map.Entry<Column, Double> street : ground.entrySet()) {
 			for (Direction direction : List.of(Direction.EAST, Direction.SOUTH)) {
 				Double neighbor = ground.get(street.getKey().offset(direction));
@@ -234,7 +251,7 @@ final class VillageSurvey {
 				}
 				Column low = neighbor < street.getValue() ? street.getKey().offset(direction) : street.getKey();
 				if (!hasLadder(low, Math.min(neighbor, street.getValue()), direction)) {
-					steps++;
+					steps.add(new Step(BlockPos.containing(low.x(), Math.min(neighbor, street.getValue()), low.z()), Math.abs(neighbor - street.getValue())));
 				}
 			}
 		}

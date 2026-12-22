@@ -31,7 +31,7 @@ public abstract class BeardifierMixin implements GroundShaped {
 
 	@ModifyReturnValue(method = "forStructuresInChunk", at = @At("RETURN"))
 	private static Beardifier villagemender$shapeVillageGround(Beardifier original, StructureManager structures, ChunkPos chunk) {
-		VillageGround ground = VillageGround.around(structures, chunk);
+		VillageGround ground = VillageGround.forShaping(structures, chunk);
 		return ground == null ? original : ((GroundShaped) original).villagemender$withGround(ground);
 	}
 

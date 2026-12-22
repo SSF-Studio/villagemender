@@ -9,6 +9,7 @@ import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.registries.Registries;
@@ -27,7 +28,7 @@ import org.slf4j.LoggerFactory;
 public final class VillageAuditMod implements ModInitializer {
 	private static final Logger LOGGER = LoggerFactory.getLogger("villagemender_audit");
 	private static final int MAX_RING = 90;
-	private static final int TICKS_BETWEEN_VILLAGES = 60;
+	private static final int TICKS_BETWEEN_VILLAGES = 10;
 	private static final String COLUMNS = "villages,entrances,unreachable_entrances,unreachable_entrances_behind_trees,street_columns,isolated_street_columns,obstructed_street_columns,impassable_street_steps,unsupported_floor_columns";
 
 	private static final class Tally {
@@ -59,15 +60,17 @@ public final class VillageAuditMod implements ModInitializer {
 		}
 	}
 
-	private record Found(VillageTheme theme, StructureStart start) {
+	private record Found(VillageTheme theme, StructureStart start, int number) {
 	}
 
 	private final int wanted = Integer.getInteger("villagemender.audit.villages", 20);
+	private final Set<String> only = Set.of(System.getProperty("villagemender.audit.only", "").split(","));
 	private final ArrayDeque<ChunkPos> candidates = new ArrayDeque<>();
 	private final ArrayDeque<Found> found = new ArrayDeque<>();
 	private final Map<VillageTheme, Tally> tallies = new LinkedHashMap<>();
 	private final Map<VillageTheme, Integer> queued = new LinkedHashMap<>();
 	private int ring;
+	private int chosen;
 	private int idleTicks;
 	private boolean finished;
 
@@ -103,6 +106,7 @@ public final class VillageAuditMod implements ModInitializer {
 	private void start(Path report) throws IOException {
 		Files.createDirectories(report);
 		Files.deleteIfExists(report.resolve("summary.csv"));
+		Files.deleteIfExists(report.resolve("faults.txt"));
 		Files.writeString(report.resolve("villages.csv"), "type,village,x,y,z,zombie,entrances,unreachable_entrances,street_columns,isolated_street_columns,obstructed_street_columns,impassable_street_steps,unsupported_floor_columns\n");
 		Files.writeString(report.resolve("unreachable_entrances.csv"), "type,village,x,y,z,template,cause\n");
 		VillageTheme.ALL.forEach(theme -> {
@@ -117,6 +121,9 @@ public final class VillageAuditMod implements ModInitializer {
 			.getValueOrThrow(BuiltinStructureSets.VILLAGES)
 			.placement();
 		while (found.isEmpty()) {
+			if (!only.contains("") && chosen == only.size()) {
+				return null;
+			}
 			if (queued.values().stream().allMatch(count -> count >= wanted)) {
 				return null;
 			}
@@ -133,8 +140,11 @@ public final class VillageAuditMod implements ModInitializer {
 				Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValueOrThrow(theme.structure());
 				StructureStart start = chunk.getStartForStructure(structure);
 				if (start != null && start.isValid() && queued.get(theme) < wanted) {
-					queued.merge(theme, 1, Integer::sum);
-					found.add(new Found(theme, start));
+					int number = queued.merge(theme, 1, Integer::sum);
+					if (only.contains("") || only.contains(typeName(theme) + "-" + number)) {
+						found.add(new Found(theme, start, number));
+						chosen++;
+					}
 				}
 			}
 		}
@@ -158,15 +168,16 @@ public final class VillageAuditMod implements ModInitializer {
 		Tally tally = tallies.get(found.theme());
 		tally.add(village);
 		String row = String.format(Locale.ROOT, "%s,%d,%d,%d,%d,%b,%d,%d,%d,%d,%d,%d,%d%n",
-			type, tally.villages, village.center().getX(), village.center().getY(), village.center().getZ(), village.zombie(),
+			type, found.number(), village.center().getX(), village.center().getY(), village.center().getZ(), village.zombie(),
 			village.entrances().size(), village.unreachableEntrances(), village.streets().size(),
 			village.isolatedStreetColumns(), village.obstructedStreetColumns(), village.impassableStreetSteps(), village.unsupportedFloorColumns());
 		append(report.resolve("villages.csv"), row);
 		village.entrances().stream().filter(entrance -> !entrance.reachable()).forEach(entrance -> append(
 			report.resolve("unreachable_entrances.csv"),
-			String.format(Locale.ROOT, "%s,%d,%d,%d,%d,%s,%s%n", type, tally.villages, entrance.position().getX(), entrance.position().getY(), entrance.position().getZ(), entrance.template(), entrance.treeInFront() ? "tree" : "terrain")));
-		VillageMap.write(village, Path.of("maps", type + "-" + tally.villages + ".png"));
-		VillageView.write(level, village.center(), Path.of("maps", type + "-" + tally.villages + "-view.png"));
+			String.format(Locale.ROOT, "%s,%d,%d,%d,%d,%s,%s%n", type, found.number(), entrance.position().getX(), entrance.position().getY(), entrance.position().getZ(), entrance.template(), entrance.treeInFront() ? "tree" : "terrain")));
+		VillageFaults.write(level, village, type + "-" + found.number(), report.resolve("faults.txt"));
+		VillageMap.write(village, Path.of("maps", type + "-" + found.number() + ".png"));
+		VillageView.write(level, village.center(), Path.of("maps", type + "-" + found.number() + "-view.png"));
 		writeSummary(report);
 		LOGGER.info("Village {}", row.strip());
 	}

@@ -37,26 +37,34 @@ loom {
 			vmArg "-Xmx4G"
 			property "villagemender.audit.output", file(providers.gradleProperty("baseline").isPresent() ? "audit-results/before" : "audit-results/after").absolutePath
 			property "villagemender.audit.villages", providers.gradleProperty("villages").getOrElse("20")
+			property "villagemender.audit.only", providers.gradleProperty("only").getOrElse("")
 		}
 	}
 }
 
 def auditSeed = providers.gradleProperty("seed").getOrElse("20261210")
 def auditDirectory = file("run/audit")
+def auditDatapack = providers.gradleProperty("datapack").getOrNull()
 
 tasks.register("prepareAudit") {
 	def seed = auditSeed
 	def directory = auditDirectory
+	def datapack = auditDatapack
 	doLast {
 		new File(directory, "world").deleteDir()
 		new File(directory, "maps").deleteDir()
 		directory.mkdirs()
+		if (datapack != null) {
+			new groovy.ant.AntBuilder().copy(todir: new File(directory, "world/datapacks/${new File(datapack).name}")) {
+				fileset(dir: datapack)
+			}
+		}
 		new File(directory, "server.properties").text = [
 			"level-seed=${seed}",
 			"server-ip=127.0.0.1",
 			"server-port=25599",
 			"online-mode=false",
-			"max-tick-time=180000",
+			"max-tick-time=-1",
 			"pause-when-empty-seconds=-1"
 		].join("\n") + "\n"
 	}

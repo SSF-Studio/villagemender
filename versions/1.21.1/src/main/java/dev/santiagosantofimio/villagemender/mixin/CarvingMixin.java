@@ -28,7 +28,7 @@ public abstract class CarvingMixin {
 		@Local(argsOnly = true) ChunkAccess chunk
 	) {
 		CarvingMask mask = create.call(proto, step);
-		((GroundKeeper) mask).villagemender$keep(VillageGround.around(structures, chunk.getPos()));
+		((GroundKeeper) mask).villagemender$keep(VillageGround.forCarving(structures, chunk.getPos()));
 		return mask;
 	}
 }

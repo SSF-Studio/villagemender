@@ -1,15 +1,10 @@
 package dev.santiagosantofimio.villagemender;
 
-import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
-import net.minecraft.world.level.levelgen.structure.StructurePiece;
-import net.minecraft.world.level.levelgen.structure.StructureStart;
-import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
 
 public final class VillageGround {
 	private static final float FLAT_MARGIN = 2.0F;
@@ -19,31 +14,25 @@ public final class VillageGround {
 	private static final int ROUGHNESS_SCALE = 5;
 	private static final float BANK_STEEPENING = 6.0F;
 	private static final int MAX_FILL_DEPTH = 24;
-	private static final int CUT_HEIGHT = 24;
+	private static final int CUT_HEIGHT = 48;
 	private static final int UNCARVED_DEPTH = 12;
 	private static final float UNCARVED_REACH = 8.0F;
 	private static final int WATER_LEVEL = 63;
 	private static final int CHUNK = 16;
 
-	private record Area(BoundingBox box, boolean house, int ground) {
-	}
-
-	private record Point(int x, int z, int ground) {
-	}
-
 	private record Surface(float height, float distance, boolean dry) {
 		static final Surface UNTOUCHED = new Surface(0, REACH, false);
 	}
 
-	private final List<Area> areas;
-	private final List<Point> points;
+	private final List<VillageShape> villages;
 	private final BoundingBox bounds;
+	private final NaturalLand land;
 	private volatile Surface[] surfaces;
 
-	private VillageGround(List<Area> areas, List<Point> points, BoundingBox bounds) {
-		this.areas = areas;
-		this.points = points;
+	private VillageGround(List<VillageShape> villages, BoundingBox bounds, NaturalLand land) {
+		this.villages = villages;
 		this.bounds = bounds;
+		this.land = land;
 	}
 
 	public static VillageGround forShaping(StructureManager structures, ChunkPos chunk) {
@@ -55,25 +44,11 @@ public final class VillageGround {
 	}
 
 	private static VillageGround around(StructureManager structures, ChunkPos chunk) {
-		List<Area> areas = new ArrayList<>();
-		List<Point> points = new ArrayList<>();
-		for (StructureStart start : Villages.around(structures, chunk)) {
-			for (StructurePiece piece : start.getPieces()) {
-				if (VillagePieces.isBuilt(piece) && piece instanceof PoolElementStructurePiece pooled) {
-					boolean house = VillagePieces.isHouse(pooled, start.getPieces().getFirst());
-					areas.add(new Area(pooled.getBoundingBox(), house, pooled.getBoundingBox().minY() + pooled.getGroundLevelDelta()));
-					if (!VillagePieces.isRigid(pooled)) {
-						for (JigsawJunction junction : pooled.getJunctions()) {
-							points.add(new Point(junction.getSourceX(), junction.getSourceZ(), junction.getSourceGroundY()));
-						}
-					}
-				}
-			}
-		}
-		if (points.isEmpty() && areas.stream().noneMatch(Area::house)) {
-			return null;
-		}
-		return new VillageGround(areas, points, bounds(areas, points, chunk));
+		List<VillageShape> villages = Villages.around(structures, chunk).stream()
+			.map(VillageShape::of)
+			.filter(VillageShape::hasGround)
+			.toList();
+		return villages.isEmpty() ? null : new VillageGround(villages, bounds(villages, chunk), NaturalLand.in(structures, chunk));
 	}
 
 	public BoundingBox bounds() {
@@ -83,6 +58,10 @@ public final class VillageGround {
 	public boolean holdsUp(int x, int y, int z) {
 		Surface surface = cachedSurface(x, z);
 		return surface.distance() < UNCARVED_REACH && y >= surface.height() - UNCARVED_DEPTH;
+	}
+
+	public boolean shapes(int x, int z) {
+		return cachedSurface(x, z).distance() < REACH;
 	}
 
 	public float density(int x, int y, int z) {
@@ -128,64 +107,33 @@ public final class VillageGround {
 
 	private Surface[] chunkSurfaces() {
 		Surface[] result = new Surface[CHUNK * CHUNK];
-		GentleSlopes slopes = null;
 		for (int dz = 0; dz < CHUNK; dz++) {
 			for (int dx = 0; dx < CHUNK; dx++) {
-				int x = bounds.minX() + dx;
-				int z = bounds.minZ() + dz;
-				float nearest = nearest(x, z);
-				if (nearest >= REACH + ROUGHNESS) {
-					result[dz * CHUNK + dx] = Surface.UNTOUCHED;
-					continue;
-				}
-				if (slopes == null) {
-					slopes = GentleSlopes.around(bounds.minX(), bounds.minZ(), CHUNK, this::houseGround, this::blendedGround);
-				}
-				float height = slopes.height(x, z);
-				float ragged = nearest <= FLAT_MARGIN ? nearest : Math.max(FLAT_MARGIN, nearest + roughness(x, z));
-				result[dz * CHUNK + dx] = new Surface(height, ragged, slopes.reachesBelow(WATER_LEVEL - 0.5F, x, z));
+				result[dz * CHUNK + dx] = surface(bounds.minX() + dx, bounds.minZ() + dz);
 			}
 		}
 		return result;
 	}
 
-	private float nearest(int x, int z) {
+	private Surface surface(int x, int z) {
+		VillageShape village = null;
 		float nearest = REACH + ROUGHNESS;
-		for (Area area : areas) {
-			nearest = Math.min(nearest, distance(area.box(), x, z));
-		}
-		return nearest;
-	}
-
-	private float houseGround(int x, int z) {
-		for (Area area : areas) {
-			if (area.house() && distance(area.box(), x, z) == 0) {
-				return area.ground();
+		for (VillageShape candidate : villages) {
+			float distance = candidate.distance(x, z);
+			if (distance < nearest) {
+				nearest = distance;
+				village = candidate;
 			}
 		}
-		return Float.NaN;
+		if (village == null) {
+			return Surface.UNTOUCHED;
+		}
+		float ragged = nearest <= FLAT_MARGIN ? nearest : Math.max(FLAT_MARGIN, nearest + roughness(x, z));
+		return new Surface(village.slopes().height(x, z), ragged, isDry(village.slopes(), x, z));
 	}
 
-	private float blendedGround(int x, int z) {
-		double total = 0;
-		double weights = 0;
-		for (Point point : points) {
-			double dx = x - point.x();
-			double dz = z - point.z();
-			double squared = dx * dx + dz * dz;
-			double weight = 1.0 / (squared * Math.sqrt(squared) + 0.5);
-			total += weight * point.ground();
-			weights += weight;
-		}
-		for (Area area : areas) {
-			if (area.house()) {
-				double distance = distance(area.box(), x, z);
-				double weight = 4.0 / (distance * distance * distance + 0.5);
-				total += weight * area.ground();
-				weights += weight;
-			}
-		}
-		return (float) (total / weights);
+	private boolean isDry(GentleSlopes slopes, int x, int z) {
+		return slopes.reachesBelow(WATER_LEVEL - 0.5F, x, z) || land != null && land.isAboveWater(x, z);
 	}
 
 	private static float roughness(int x, int z) {
@@ -202,25 +150,9 @@ public final class VillageGround {
 		return (Mth.getSeed(x, 0, z) >>> 16 & 1023) / 511.5F - 1.0F;
 	}
 
-	private static float distance(BoundingBox box, int x, int z) {
-		int dx = Math.max(0, Math.max(box.minX() - x, x - box.maxX()));
-		int dz = Math.max(0, Math.max(box.minZ() - z, z - box.maxZ()));
-		return (float) Math.sqrt((double) dx * dx + dz * dz);
-	}
-
-	private static BoundingBox bounds(List<Area> areas, List<Point> points, ChunkPos chunk) {
-		int lowest = Integer.MAX_VALUE;
-		int highest = Integer.MIN_VALUE;
-		for (Area area : areas) {
-			if (area.house()) {
-				lowest = Math.min(lowest, area.ground());
-				highest = Math.max(highest, area.ground());
-			}
-		}
-		for (Point point : points) {
-			lowest = Math.min(lowest, point.ground());
-			highest = Math.max(highest, point.ground());
-		}
+	private static BoundingBox bounds(List<VillageShape> villages, ChunkPos chunk) {
+		int lowest = villages.stream().mapToInt(VillageShape::lowest).min().orElseThrow();
+		int highest = villages.stream().mapToInt(VillageShape::highest).max().orElseThrow();
 		return new BoundingBox(
 			chunk.getMinBlockX(), lowest - MAX_FILL_DEPTH, chunk.getMinBlockZ(),
 			chunk.getMaxBlockX(), highest + CUT_HEIGHT, chunk.getMaxBlockZ()

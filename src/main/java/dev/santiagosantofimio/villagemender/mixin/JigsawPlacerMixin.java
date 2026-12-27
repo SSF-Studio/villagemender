@@ -30,6 +30,8 @@ public abstract class JigsawPlacerMixin {
 	private List<?> pieces;
 	@Unique
 	private VillageSite villagemender$site;
+	@Unique
+	private int villagemender$doorstep;
 
 	@WrapOperation(
 		method = "tryPlacingChildren",
@@ -45,7 +47,11 @@ public abstract class JigsawPlacerMixin {
 		Operation<Integer> terrain
 	) {
 		VillageSite site = villagemender$siteFor(heights, randomState);
-		return site == null ? terrain.call(generator, x, z, type, heights, randomState) : site.ground(x, z);
+		if (site == null) {
+			return terrain.call(generator, x, z, type, heights, randomState);
+		}
+		villagemender$doorstep = site.ground(x, z);
+		return villagemender$doorstep;
 	}
 
 	@WrapOperation(
@@ -67,7 +73,7 @@ public abstract class JigsawPlacerMixin {
 			return true;
 		}
 		VillageSite site = villagemender$siteFor(heights, randomState);
-		return site != null && !site.accepts(pieces, source, element, box);
+		return site != null && !site.accepts(pieces, source, element, box, villagemender$doorstep);
 	}
 
 	@Unique

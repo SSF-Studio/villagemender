@@ -114,7 +114,7 @@ final class WalkGrid {
 	private boolean canClimb(Node first, Node second) {
 		Node lower = first.y() <= second.y() ? first : second;
 		Node upper = lower == first ? second : first;
-		return lower.climbable() && upper.y() - lower.y() <= 1.0 + EPSILON;
+		return (lower.climbable() || upper.climbable()) && upper.y() - lower.y() <= 1.0 + EPSILON;
 	}
 
 	private boolean canStep(Node first, Node second) {

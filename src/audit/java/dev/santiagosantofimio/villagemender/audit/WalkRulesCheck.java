@@ -83,6 +83,18 @@ public final class WalkRulesCheck {
 				lane.set(MIDDLE - 1, y, Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, net.minecraft.core.Direction.WEST));
 			}
 		});
+		expect("ladder hanging one block above the floor", true, 4, lane -> {
+			raise(lane, 3);
+			for (int y = 2; y <= 3; y++) {
+				lane.set(MIDDLE - 1, y, Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, net.minecraft.core.Direction.WEST));
+			}
+		});
+		expect("ladder hanging two blocks above the floor", false, 5, lane -> {
+			raise(lane, 4);
+			for (int y = 3; y <= 4; y++) {
+				lane.set(MIDDLE - 1, y, Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, net.minecraft.core.Direction.WEST));
+			}
+		});
 		if (failures > 0) {
 			throw new IllegalStateException(failures + " walk rule checks failed");
 		}

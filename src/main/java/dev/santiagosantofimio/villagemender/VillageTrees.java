@@ -1,10 +1,7 @@
 package dev.santiagosantofimio.villagemender;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.WorldGenRegion;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
@@ -16,18 +13,20 @@ public final class VillageTrees {
 	private VillageTrees() {
 	}
 
-	public static boolean crowdsHouse(LevelAccessor level, BlockPos trunk) {
-		if (!Settings.get().keepTreesOffHouses() || !(level instanceof WorldGenRegion region)) {
+	public static boolean crowdsHouse(LevelReader level, BlockPos trunk) {
+		if (!Settings.get().keepTreesOffHouses()) {
 			return false;
 		}
-		StructureManager structures = region.getLevel().structureManager().forWorldGenRegion(region);
-		for (StructureStart start : Villages.around(structures, new ChunkPos(trunk.getX() >> 4, trunk.getZ() >> 4))) {
+		for (StructureStart start : Villages.near(level)) {
 			for (StructurePiece piece : start.getPieces()) {
 				if (piece instanceof PoolElementStructurePiece pooled
 					&& VillagePieces.isHouse(pooled, start.getPieces().getFirst())
 					&& crowds(pooled.getBoundingBox(), trunk.getX(), trunk.getZ())) {
 					return true;
 				}
+			}
+			if (VillageStreets.standsOnStreet(level, trunk)) {
+				return true;
 			}
 		}
 		return false;

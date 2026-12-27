@@ -19,6 +19,6 @@ public abstract class StructureMixin {
 
 	@Inject(method = "generate", at = @At("RETURN"))
 	private void villagemender$forgetVillage(CallbackInfoReturnable<StructureStart> result) {
-		Villages.endGenerating();
+		Villages.endGenerating(result.getReturnValue());
 	}
 }

@@ -3,13 +3,29 @@
 	"package": "dev.santiagosantofimio.villagemender.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
+		"BadlandsPinnacleMixin",
 		"BeardifierMixin",
+		"BlockBlobFeatureMixin",
+		"BlockPileFeatureMixin",
+		"CactusBlockMixin",
 		"CarvingMixin",
+		"FoliagePlacerMixin",
+		"FrozenOceanPinnacleMixin",
 		"GroundKeeperMixin",
 		"JigsawPlacerMixin",
 		"JigsawStructureAccessor",
+		"LakeFeatureMixin",
+		"LegacySinglePoolElementMixin",
+		"NoiseChunkMixin",
+		"ShapedNoiseMixin",
+		"SpikeFeatureMixin",
+		"StreetPieceMixin",
+		"StructureManagerAccessor",
 		"StructureMixin",
-		"TreeFeatureMixin"
+		"StructureStartAccessor",
+		"StructureStartMixin",
+		"TreeFeatureMixin",
+		"VillageFeaturesMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
